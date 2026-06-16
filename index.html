@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wesele - Foto & Video Budka | 28 sierpnia 2026</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Raleway:wght@300;400;500;600&family=Dancing+Script:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* ========== STYLE (takie same jak wcześniej) ========== */
+        :root {
+            --cream: #fdf7f2;
+            --soft-pink: #f5e4e0;
+            --dusty-rose: #d4a5a0;
+            --rose: #c48b84;
+            --deep-rose: #a67c7a;
+            --gold: #c9a96e;
+            --gold-light: #e0d3b8;
+            --gold-dark: #a6844c;
+            --white: #ffffff;
+            --dark: #3d3535;
+            --shadow-soft: 0 4px 20px rgba(0,0,0,0.06);
+            --shadow-medium: 0 8px 32px rgba(0,0,0,0.10);
+            --shadow-gold: 0 4px 24px rgba(201,169,110,0.25);
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-xl: 24px;
+            --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Raleway', sans-serif;
+            background: linear-gradient(170deg, #fdf7f2 0%, #f9efe8 25%, #f5e8e0 50%, #faf4ef 75%, #fdf8f4 100%);
+            background-attachment: fixed;
+            min-height:100vh;
+            color:var(--dark);
+            position:relative;
+            overflow-x:hidden;
+        }
+        body::before {
+            content:''; position:fixed; top:-180px; right:-120px; width:500px; height:500px;
+            background:radial-gradient(ellipse at center, rgba(212,165,160,0.10) 0%, rgba(212,165,160,0.04) 45%, transparent 70%);
+            border-radius:50%; pointer-events:none; z-index:0;
+        }
+        body::after {
+            content:''; position:fixed; bottom:-150px; left:-100px; width:450px; height:450px;
+            background:radial-gradient(ellipse at center, rgba(201,169,110,0.09) 0%, rgba(201,169,110,0.03) 45%, transparent 70%);
+            border-radius:50%; pointer-events:none; z-index:0;
+        }
+        .main-container { max-width:950px; margin:0 auto; padding:20px 16px 40px; position:relative; z-index:1; }
+        .header { text-align:center; padding:30px 20px 20px; }
+        .header-ornament { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:8px; }
+        .header-ornament .line { width:50px; height:1.5px; background:var(--gold); border-radius:2px; }
+        .header-ornament .dot { width:8px; height:8px; background:var(--gold); border-radius:50%; }
+        .header-floral { font-size:2.2rem; letter-spacing:4px; opacity:0.7; animation:gentleSway 4s ease-in-out infinite; }
+        @keyframes gentleSway { 0%,100%{ transform:rotate(0deg); } 25%{ transform:rotate(2deg); } 75%{ transform:rotate(-2deg); } }
+        .header-title { font-family:'Cormorant Garamond', serif; font-size:2.8rem; font-weight:300; color:var(--dark); letter-spacing:2px; margin:4px 0; line-height:1.2; }
+        .header-names { font-family:'Dancing Script', cursive; font-size:3rem; font-weight:600; color:var(--deep-rose); margin:6px 0 2px; letter-spacing:1px; }
+        .header-date { font-family:'Cormorant Garamond', serif; font-size:1.35rem; font-weight:400; color:var(--dark-soft); letter-spacing:3px; text-transform:uppercase; margin-top:2px; }
+        .header-subtitle { font-family:'Raleway', sans-serif; font-size:0.85rem; font-weight:400; color:var(--gold-dark); letter-spacing:2px; text-transform:uppercase; margin-top:8px; }
+        .header-fun-text { font-family:'Dancing Script', cursive; font-size:1.5rem; color:var(--rose); margin-top:6px; letter-spacing:1px; opacity:0.9; }
+        .qr-section { background:var(--white); border-radius:var(--radius-lg); padding:24px 20px; margin:16px 0; text-align:center; box-shadow:var(--shadow-soft); border:1px solid var(--gold-light); }
+        .qr-section:hover { box-shadow:var(--shadow-gold); }
+        .qr-section-label { font-family:'Cormorant Garamond', serif; font-size:1.1rem; color:var(--dark-soft); letter-spacing:1px; margin-bottom:6px; }
+        .qr-section-hint { font-size:0.8rem; color:#999; margin-bottom:10px; }
+        .qr-wrapper { display:inline-block; padding:16px; background:var(--white); border-radius:var(--radius-md); box-shadow:var(--shadow-soft); border:2px dashed var(--gold-light); }
+        .qr-wrapper canvas, .qr-wrapper img { display:block; border-radius:4px; }
+        .qr-url-text { font-size:0.78rem; color:#888; margin-top:10px; word-break:break-all; letter-spacing:0.3px; background:var(--cream); padding:8px 14px; border-radius:20px; display:inline-block; }
+        .qr-print-btn { display:inline-block; margin-top:12px; padding:8px 20px; background:transparent; border:1.5px solid var(--gold); color:var(--gold-dark); border-radius:25px; cursor:pointer; font-family:'Raleway', sans-serif; font-size:0.8rem; letter-spacing:1px; text-transform:uppercase; transition:var(--transition); }
+        .qr-print-btn:hover { background:var(--gold); color:#fff; }
+        .actions-row { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin:20px 0; }
+        .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 22px; border-radius:50px; font-family:'Raleway', sans-serif; font-size:0.9rem; font-weight:500; letter-spacing:0.6px; cursor:pointer; border:none; transition:var(--transition); text-decoration:none; white-space:nowrap; }
+        .btn-camera { background:var(--deep-rose); color:#fff; box-shadow:0 4px 16px rgba(166,124,122,0.35); }
+        .btn-camera:hover { background:#b58382; transform:translateY(-2px); }
+        .btn-upload { background:var(--white); color:var(--deep-rose); border:2px solid var(--dusty-rose); box-shadow:var(--shadow-soft); }
+        .btn-upload:hover { border-color:var(--rose); background:#fefaf9; transform:translateY(-2px); }
+        .btn-download-all { background:var(--gold); color:#fff; box-shadow:0 4px 16px rgba(201,169,110,0.3); }
+        .btn-download-all:hover { background:var(--gold-dark); transform:translateY(-2px); }
+        .btn-video { background:#8b5e83; color:#fff; }
+        .btn-video:hover { background:#7a4f72; transform:translateY(-2px); }
+        .btn-video-upload { background:var(--white); color:#8b5e83; border:2px solid #c9a0c1; }
+        .btn-video-upload:hover { background:#fdf6fb; transform:translateY(-2px); }
+        .btn-icon { font-size:1.2rem; }
+        /* Modal kamery */
+        .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.25s ease; }
+        @keyframes fadeIn { from{ opacity:0; } to{ opacity:1; } }
+        .modal-camera { background:var(--white); border-radius:var(--radius-xl); padding:24px; width:95%; max-width:550px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+        .modal-camera h3 { font-family:'Cormorant Garamond', serif; font-size:1.5rem; margin-bottom:14px; letter-spacing:1px; }
+        .camera-preview { width:100%; max-height:380px; border-radius:var(--radius-md); background:#1a1a1a; overflow:hidden; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
+        .camera-preview video { width:100%; height:100%; object-fit:cover; border-radius:var(--radius-md); }
+        .camera-buttons { display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap; align-items:center; }
+        .btn-capture { width:60px; height:60px; border-radius:50%; background:var(--white); border:4px solid var(--deep-rose); cursor:pointer; transition:var(--transition); }
+        .btn-capture:hover { transform:scale(1.08); }
+        .btn-capture.recording { border-color:#c0392b; background:#ffdddd; animation:pulse 1s infinite; }
+        @keyframes pulse { 0%{ box-shadow:0 0 0 0 rgba(192,57,43,0.5); } 70%{ box-shadow:0 0 0 15px rgba(192,57,43,0); } 100%{ box-shadow:0 0 0 0 rgba(192,57,43,0); } }
+        .btn-switch-camera { width:44px; height:44px; border-radius:50%; background:#f0f0f0; border:none; font-size:1.2rem; cursor:pointer; transition:var(--transition); display:flex; align-items:center; justify-content:center; }
+        .btn-switch-camera:hover { background:#e0e0e0; }
+        .btn-cancel { padding:12px 24px; border-radius:30px; background:#f0f0f0; border:none; cursor:pointer; font-family:'Raleway', sans-serif; font-size:0.85rem; }
+        .flash-effect { animation:flash 0.4s ease; }
+        @keyframes flash { 0%{ filter:brightness(1); } 40%{ filter:brightness(2.5); } 100%{ filter:brightness(1); } }
+        .recording-timer { font-family:'Raleway', sans-serif; font-size:0.9rem; color:#c0392b; margin-left:10px; font-weight:600; }
+        /* Galeria */
+        .gallery-section { background:var(--white); border-radius:var(--radius-lg); padding:20px 16px; margin:16px 0; box-shadow:var(--shadow-soft); border:1px solid #f0e8e2; }
+        .gallery-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #f0e8e2; }
+        .gallery-title { font-family:'Cormorant Garamond', serif; font-size:1.5rem; font-weight:500; letter-spacing:1px; }
+        .gallery-count { font-size:0.85rem; color:#999; }
+        .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:12px; }
+        .gallery-item { position:relative; border-radius:var(--radius-md); overflow:hidden; aspect-ratio:1; cursor:pointer; background:#f5f0ec; box-shadow:var(--shadow-soft); transition:var(--transition); }
+        .gallery-item:hover { transform:translateY(-3px); box-shadow:var(--shadow-medium); }
+        .gallery-item img, .gallery-item video { width:100%; height:100%; object-fit:cover; display:block; }
+        .gallery-item .video-indicator { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:3rem; color:rgba(255,255,255,0.9); text-shadow:0 2px 8px rgba(0,0,0,0.4); pointer-events:none; }
+        .gallery-item-actions { position:absolute; bottom:0; left:0; right:0; display:flex; gap:4px; padding:8px; background:linear-gradient(transparent, rgba(0,0,0,0.55)); opacity:0; transition:opacity 0.25s ease; justify-content:center; }
+        .gallery-item:hover .gallery-item-actions { opacity:1; }
+        .gallery-action-btn { width:34px; height:34px; border-radius:50%; border:none; cursor:pointer; font-size:0.9rem; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.9); color:var(--dark); transition:var(--transition); }
+        .gallery-action-btn:hover { background:#fff; transform:scale(1.1); }
+        .gallery-action-btn.btn-delete:hover { background:#ffe0e0; color:#c0392b; }
+        .gallery-action-btn.btn-download:hover { background:#e0f0e8; color:#2d7d4f; }
+        .gallery-empty { text-align:center; padding:40px 20px; color:#bbb; }
+        .gallery-empty .empty-icon { font-size:3rem; display:block; margin-bottom:12px; }
+        .preview-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:2000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+        .preview-modal img, .preview-modal video { max-width:92%; max-height:88vh; border-radius:var(--radius-md); box-shadow:0 20px 50px rgba(0,0,0,0.5); }
+        .preview-close { position:absolute; top:20px; right:24px; font-size:2rem; color:#fff; cursor:pointer; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center; border:none; z-index:2001; }
+        .preview-close:hover { background:rgba(255,255,255,0.3); }
+        .preview-actions-bottom { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); display:flex; gap:12px; z-index:2001; }
+        .preview-action-btn { padding:10px 22px; border-radius:30px; border:none; cursor:pointer; font-family:'Raleway', sans-serif; font-size:0.85rem; display:flex; align-items:center; gap:6px; }
+        .preview-btn-download { background:var(--gold); color:#fff; }
+        .preview-btn-delete { background:rgba(255,255,255,0.2); color:#fff; }
+        .preview-btn-delete:hover { background:rgba(220,80,60,0.7); }
+        .footer { text-align:center; padding:16px; color:#c5b8b0; font-size:0.78rem; letter-spacing:1px; font-family:'Cormorant Garamond', serif; }
+        .footer .heart { color:var(--rose); animation:heartbeat 1.2s ease-in-out infinite; display:inline-block; }
+        @keyframes heartbeat { 0%,100%{ transform:scale(1); } 15%{ transform:scale(1.25); } 30%{ transform:scale(1); } 45%{ transform:scale(1.2); } 60%{ transform:scale(1); } }
+        .toast-container { position:fixed; top:20px; right:20px; z-index:3000; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+        .toast { padding:12px 20px; border-radius:30px; color:#fff; font-size:0.85rem; box-shadow:0 6px 20px rgba(0,0,0,0.2); animation:slideInRight 0.35s ease, fadeOutRight 0.4s ease 2.2s forwards; pointer-events:auto; max-width:350px; }
+        .toast-success { background:#5d9a7a; }
+        .toast-error { background:#c4706a; }
+        .toast-info { background:#7a8fa6; }
+        @keyframes slideInRight { from{ transform:translateX(120%); opacity:0; } to{ transform:translateX(0); opacity:1; } }
+        @keyframes fadeOutRight { from{ opacity:1; transform:translateX(0); } to{ opacity:0; transform:translateX(40px); } }
+        #fileInput, #videoFileInput { display:none; }
+        @media (max-width:600px) {
+            .header-names { font-size:2.2rem; }
+            .header-title { font-size:2rem; }
+            .gallery-grid { grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px; }
+            .btn { padding:10px 16px; font-size:0.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <header class="header">
+        <div class="header-ornament"><span class="line"></span><span class="dot"></span><span class="line"></span></div>
+        <p class="header-floral">🌸</p>
+        <h1 class="header-title">Wesele</h1>
+        <p class="header-names">Weronika &amp; Łukasz</p>
+        <p class="header-date">28 sierpnia 2026</p>
+        <p class="header-subtitle">📸 Foto & 🎥 Video Budka Weselna</p>
+        <p class="header-fun-text">✨ Czekamy na Feeeest ujęcia ✨</p>
+    </header>
+
+    <section class="qr-section" id="qrSection">
+        <p class="qr-section-label">🔗 Zeskanuj kod QR, aby otworzyć tę stronę</p>
+        <p class="qr-section-hint">Wszystkie zdjęcia widoczne dla wszystkich gości</p>
+        <div class="qr-wrapper" id="qrCodeContainer"></div>
+        <p class="qr-url-text" id="qrUrlDisplay"></p>
+        <button class="qr-print-btn" onclick="printQR()">🖨️ Drukuj QR</button>
+    </section>
+
+    <div class="actions-row">
+        <button class="btn btn-camera" onclick="openCamera('photo')"><span class="btn-icon">📷</span> Zrób zdjęcie</button>
+        <button class="btn btn-upload" onclick="triggerUpload('image')"><span class="btn-icon">🖼️</span> Wgraj zdjęcie</button>
+        <button class="btn btn-video" onclick="openCamera('video')"><span class="btn-icon">🎥</span> Nagraj filmik</button>
+        <button class="btn btn-video-upload" onclick="triggerUpload('video')"><span class="btn-icon">📹</span> Wgraj filmik</button>
+        <button class="btn btn-download-all" onclick="downloadAllMedia()"><span class="btn-icon">💾</span> Pobierz wszystkie</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" multiple onchange="handleFileUpload(event, 'image')">
+    <input type="file" id="videoFileInput" accept="video/*" capture="environment" multiple onchange="handleFileUpload(event, 'video')">
+
+    <section class="gallery-section">
+        <div class="gallery-header">
+            <span class="gallery-title">🖼️ Wspólna galeria</span>
+            <span class="gallery-count" id="mediaCount">0 multimediów</span>
+        </div>
+        <div class="gallery-grid" id="galleryGrid">
+            <div class="gallery-empty"><span class="empty-icon">📸</span>Jeszcze nikt nic nie dodał.<br>Bądź pierwszy!</div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <span class="heart">♥</span> Dziękujemy za wspólne chwile <span class="heart">♥</span><br>28 sierpnia 2026
+    </footer>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<div id="modalContainer"></div>
+
+<script>
+    (function() {
+        // ==================== 🔴 TUTAJ WKLEJ SWÓJ firebaseConfig Z KONSOLI FIREBASE 🔴 ====================
+        const firebaseConfig = {
+            // PASTE YOUR CONFIG HERE
+        };
+
+        // Inicjalizacja Firebase
+        firebase.initializeApp(firebaseConfig);
+        const storage = firebase.storage();
+        const db = firebase.firestore();
+
+        // ==================== KONFIGURACJA ====================
+        const COUPLE_NAME = 'Weronika & Łukasz';
+        const WEDDING_DATE = '28 sierpnia 2026';
+        const COLLECTION = 'media';
+
+        function getSessionId() {
+            let id = sessionStorage.getItem('wedding_session');
+            if (!id) {
+                id = crypto.randomUUID ? crypto.randomUUID() : 's' + Date.now() + Math.random().toString(36);
+                sessionStorage.setItem('wedding_session', id);
+            }
+            return id;
+        }
+        const currentSessionId = getSessionId();
+
+        // ==================== QR ====================
+        function generateQRCode() {
+            const container = document.getElementById('qrCodeContainer');
+            const urlDisplay = document.getElementById('qrUrlDisplay');
+            const url = window.location.href;
+            container.innerHTML = '';
+            urlDisplay.textContent = url;
+            try {
+                new QRCode(container, { text: url, width: 200, height: 200, colorDark: '#3d3535', colorLight: '#ffffff' });
+            } catch (e) {
+                container.innerHTML = '<p style="color:#c48b84;">Błąd QR</p>';
+            }
+        }
+        window.printQR = function() {
+            const canvas = document.querySelector('#qrCodeContainer canvas');
+            if (!canvas) return;
+            const win = window.open('', '', 'width=500,height=600');
+            win.document.write(`<html><head><title>QR Wesele</title><style>body{text-align:center;padding:30px;background:#fdf7f2;} img{max-width:300px;border:3px solid #c9a96e;border-radius:12px;}</style></head><body><h3>${COUPLE_NAME}</h3><img src="${canvas.toDataURL()}"><p>${WEDDING_DATE}</p></body></html>`);
+            win.document.close();
+            win.print();
+        };
+
+        // ==================== KAMERA ====================
+        let cameraStream = null, mediaRecorder = null, cameraModalEl = null, cameraMode = 'photo';
+        let currentFacingMode = 'environment';
+        let recordingTimer = null, recordingSeconds = 0;
+
+        async function startCameraStream(facingMode) {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+            }
+            const constraints = {
+                video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: cameraMode === 'video'
+            };
+            cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+            return cameraStream;
+        }
+
+        window.openCamera = async function(mode) {
+            cameraMode = mode;
+            currentFacingMode = 'environment';
+            const container = document.getElementById('modalContainer');
+            container.innerHTML = `
+            <div class="modal-overlay" id="cameraModalOverlay">
+                <div class="modal-camera">
+                    <h3>${mode === 'photo' ? '📷 Zrób zdjęcie' : '🎥 Nagraj filmik'}</h3>
+                    <div class="camera-preview" id="cameraPreview">
+                        <video id="cameraVideo" autoplay playsinline muted></video>
+                        <p class="no-camera-msg" id="noCameraMsg" style="display:none;">⛔ Brak dostępu do kamery.</p>
+                    </div>
+                    <div class="camera-buttons">
+                        <button class="btn-switch-camera" id="btnSwitchCamera" title="Przełącz aparat">🔄</button>
+                        <button class="btn-capture" id="btnCapture"></button>
+                        <span class="recording-timer" id="recordingTimer" style="display:none;">00:00</span>
+                        <button class="btn-cancel" id="btnCancelCamera">Anuluj</button>
+                    </div>
+                </div>
+            </div>`;
+            cameraModalEl = document.getElementById('cameraModalOverlay');
+            const video = document.getElementById('cameraVideo');
+            const noMsg = document.getElementById('noCameraMsg');
+            const btnCap = document.getElementById('btnCapture');
+
+            async function applyStream() {
+                try {
+                    const stream = await startCameraStream(currentFacingMode);
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                    noMsg.style.display = 'none';
+                    btnCap.style.opacity = '1';
+                    btnCap.style.pointerEvents = 'auto';
+                } catch (err) {
+                    video.style.display = 'none';
+                    noMsg.style.display = 'block';
+                    btnCap.style.opacity = '0.5';
+                    btnCap.style.pointerEvents = 'none';
+                }
+            }
+            await applyStream();
+
+            document.getElementById('btnSwitchCamera').addEventListener('click', async () => {
+                currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+                await applyStream();
+            });
+
+            btnCap.addEventListener('click', () => {
+                if (cameraMode === 'photo') capturePhoto(video);
+                else toggleRecording(video);
+            });
+            document.getElementById('btnCancelCamera').addEventListener('click', closeCamera);
+            cameraModalEl.addEventListener('click', e => { if (e.target === cameraModalEl) closeCamera(); });
+        };
+
+        function capturePhoto(video) {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 1280;
+            canvas.height = video.videoHeight || 720;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            document.getElementById('cameraPreview').classList.add('flash-effect');
+            setTimeout(() => document.getElementById('cameraPreview').classList.remove('flash-effect'), 400);
+
+            canvas.toBlob(blob => {
+                if (blob && blob.size > 0) {
+                    uploadToFirebase(blob, 'image', 'photo_' + Date.now() + '.jpg');
+                } else {
+                    // fallback
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    const blobFallback = dataUrlToBlob(dataUrl);
+                    uploadToFirebase(blobFallback, 'image', 'photo_' + Date.now() + '.jpg');
+                }
+            }, 'image/jpeg', 0.85);
+            closeCamera();
+        }
+
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mime = parts[0].match(/:(.*?);/)[1];
+            const bytes = atob(parts[1]);
+            const array = new Uint8Array(bytes.length);
+            for (let i = 0; i < bytes.length; i++) {
+                array[i] = bytes.charCodeAt(i);
+            }
+            return new Blob([array], { type: mime });
+        }
+
+        function toggleRecording(video) {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                return;
+            }
+            const chunks = [];
+            try {
+                mediaRecorder = new MediaRecorder(cameraStream, { mimeType: 'video/webm' });
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(cameraStream);
+            }
+            mediaRecorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                uploadToFirebase(blob, 'video', 'video_' + Date.now() + '.webm');
+                closeCamera();
+            };
+            mediaRecorder.start();
+            updateRecordingUI(true);
+            recordingSeconds = 0;
+            recordingTimer = setInterval(() => {
+                recordingSeconds++;
+                const m = Math.floor(recordingSeconds/60).toString().padStart(2,'0');
+                const s = (recordingSeconds%60).toString().padStart(2,'0');
+                const el = document.getElementById('recordingTimer');
+                if (el) el.textContent = m + ':' + s;
+            }, 1000);
+        }
+
+        function updateRecordingUI(rec) {
+            const btn = document.getElementById('btnCapture');
+            const timer = document.getElementById('recordingTimer');
+            if (btn) btn.classList.toggle('recording', rec);
+            if (timer) timer.style.display = rec ? 'inline' : 'none';
+        }
+
+        function closeCamera() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+            if (recordingTimer) clearInterval(recordingTimer);
+            if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+            mediaRecorder = null;
+            if (cameraModalEl) { cameraModalEl.remove(); cameraModalEl = null; }
+            document.getElementById('modalContainer').innerHTML = '';
+        }
+
+        // ==================== UPLOAD PLIKÓW ====================
+        window.triggerUpload = function(type) {
+            (type === 'image' ? document.getElementById('fileInput') : document.getElementById('videoFileInput')).click();
+        };
+        window.handleFileUpload = function(event, type) {
+            const files = event.target.files;
+            if (!files) return;
+            [...files].forEach(file => {
+                if (type === 'image' && !file.type.startsWith('image/')) return;
+                if (type === 'video' && !file.type.startsWith('video/')) return;
+                uploadToFirebase(file, type, file.name);
+            });
+            event.target.value = '';
+        };
+
+        // ==================== FIREBASE: UPLOAD + ZAPIS METADANYCH ====================
+        function uploadToFirebase(blob, type, fileName) {
+            const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36);
+            const storageRef = storage.ref(`media/${id}_${fileName}`);
+            const uploadTask = storageRef.put(blob);
+
+            showToast('⏳ Przesyłanie...', 'info');
+            uploadTask.on('state_changed',
+                (snapshot) => {
+                    // postęp (można dodać procenty, ale uproszczamy)
+                },
+                (error) => {
+                    console.error('Upload error:', error);
+                    showToast('❌ Błąd przesyłania. Sprawdź połączenie.', 'error');
+                },
+                () => {
+                    uploadTask.snapshot.ref.getDownloadURL().then((url) => {
+                        db.collection(COLLECTION).doc(id).set({
+                            id: id,
+                            url: url,
+                            type: type,
+                            sessionId: currentSessionId,
+                            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                            fileName: fileName
+                        }).then(() => {
+                            showToast('✅ Dodano do wspólnej galerii!', 'success');
+                        }).catch(err => {
+                            console.error('Firestore error:', err);
+                            showToast('❌ Błąd zapisu metadanych.', 'error');
+                        });
+                    });
+                }
+            );
+        }
+
+        // ==================== GALERIA W CZASIE RZECZYWISTYM ====================
+        let unsubscribe = null;
+        function listenToGallery() {
+            if (unsubscribe) unsubscribe();
+            unsubscribe = db.collection(COLLECTION)
+                .orderBy('timestamp', 'desc')
+                .onSnapshot(snapshot => {
+                    const media = [];
+                    snapshot.forEach(doc => media.push(doc.data()));
+                    renderGallery(media);
+                }, err => {
+                    console.error('Firestore listen error:', err);
+                    document.getElementById('galleryGrid').innerHTML = '<div class="gallery-empty">⚠️ Błąd ładowania galerii.</div>';
+                });
+        }
+
+        function renderGallery(mediaArray) {
+            const grid = document.getElementById('galleryGrid');
+            const countEl = document.getElementById('mediaCount');
+            countEl.textContent = mediaArray.length + ' multimediów';
+
+            if (!mediaArray.length) {
+                grid.innerHTML = '<div class="gallery-empty"><span class="empty-icon">📸</span>Jeszcze nikt nic nie dodał.<br>Bądź pierwszy!</div>';
+                return;
+            }
+
+            grid.innerHTML = mediaArray.map(item => {
+                const isOwner = item.sessionId === currentSessionId;
+                const isVideo = item.type === 'video';
+                return `
+                <div class="gallery-item" data-id="${item.id}">
+                    ${isVideo
+                        ? `<video src="${item.url}" muted preload="metadata" onclick="window._openPreview('${item.id}')"></video><span class="video-indicator">▶️</span>`
+                        : `<img src="${item.url}" alt="zdjęcie" loading="lazy" onclick="window._openPreview('${item.id}')">`
+                    }
+                    <div class="gallery-item-actions">
+                        <button class="gallery-action-btn btn-download" onclick="event.stopPropagation(); downloadURL('${item.url}', '${item.fileName || 'plik'}')">💾</button>
+                        ${isOwner ? `<button class="gallery-action-btn btn-delete" onclick="event.stopPropagation(); deleteMedia('${item.id}')">🗑️</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window._openPreview = function(id) {
+            db.collection(COLLECTION).doc(id).get().then(doc => {
+                if (!doc.exists) return;
+                const item = doc.data();
+                const isOwner = item.sessionId === currentSessionId;
+                const container = document.getElementById('modalContainer');
+                container.innerHTML = `
+                <div class="preview-modal" id="previewModalOverlay">
+                    <button class="preview-close" id="previewClose">✕</button>
+                    ${item.type === 'image'
+                        ? `<img src="${item.url}" alt="podgląd">`
+                        : `<video src="${item.url}" controls autoplay loop style="max-width:92%; max-height:88vh;"></video>`
+                    }
+                    <div class="preview-actions-bottom">
+                        <button class="preview-action-btn preview-btn-download" id="previewDownload">💾 Pobierz</button>
+                        ${isOwner ? `<button class="preview-action-btn preview-btn-delete" id="previewDelete">🗑️ Usuń</button>` : ''}
+                    </div>
+                </div>`;
+                const overlay = document.getElementById('previewModalOverlay');
+                document.getElementById('previewClose').addEventListener('click', () => overlay.remove());
+                overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+                document.getElementById('previewDownload').addEventListener('click', () => downloadURL(item.url, item.fileName));
+                if (isOwner) {
+                    document.getElementById('previewDelete').addEventListener('click', () => {
+                        if (confirm('Usunąć ten plik?')) {
+                            deleteMedia(item.id);
+                            overlay.remove();
+                        }
+                    });
+                }
+            });
+        };
+
+        function downloadURL(url, fileName) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'plik';
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        async function deleteMedia(id) {
+            try {
+                // Najpierw usuwamy z Firestore, potem ze Storage (jeśli znamy nazwę)
+                const doc = await db.collection(COLLECTION).doc(id).get();
+                if (doc.exists) {
+                    const fileName = doc.data().fileName || '';
+                    await db.collection(COLLECTION).doc(id).delete();
+                    // Próba usunięcia pliku ze Storage
+                    if (fileName) {
+                        const storageRef = storage.ref(`media/${id}_${fileName}`);
+                        storageRef.delete().catch(() => {});
+                    }
+                }
+                showToast('🗑️ Usunięto', 'info');
+            } catch (err) {
+                showToast('❌ Błąd usuwania', 'error');
+            }
+        }
+
+        window.downloadAllMedia = async function() {
+            const snapshot = await db.collection(COLLECTION).orderBy('timestamp', 'desc').get();
+            if (snapshot.empty) { showToast('📭 Brak plików', 'info'); return; }
+            showToast(`📥 Pobieranie ${snapshot.size} plików...`, 'info');
+            snapshot.forEach((doc, i) => {
+                const item = doc.data();
+                setTimeout(() => downloadURL(item.url, item.fileName || `weselne_${i+1}`), i * 400);
+            });
+        };
+
+        function showToast(msg, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 2700);
+        }
+
+        async function init() {
+            generateQRCode();
+            listenToGallery();
+            document.getElementById('qrUrlDisplay').textContent = window.location.href;
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                document.getElementById('previewModalOverlay')?.remove();
+                closeCamera();
+            }
+        });
+    })();
+</script>
+</body>
+</html>
